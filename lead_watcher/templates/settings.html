@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Settings · Lead Watcher{% endblock %}
+{% block body %}
+<h1>Settings</h1>
+<form method="post" class="settings">
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <button name="action" value="save" hidden tabindex="-1" aria-hidden="true"></button>
+
+  <section class="group">
+    <h2>Extranet login</h2>
+    <p class="hint">The account you use on extranet.fountaine-pajot.com. It is stored on this machine only.</p>
+    <label>Email <input name="ex_email" type="email" value="{{ cfg.extranet.email }}" autocomplete="off"></label>
+    <label>Password <input name="ex_password" type="password" autocomplete="new-password"
+           placeholder="{{ 'Saved. Leave empty to keep it.' if has_secret.ex else '' }}"></label>
+    <div class="row">
+      <label>Language
+        <select name="ex_language"><option value="en" {{ 'selected' if cfg.extranet.language == 'en' }}>English</option><option value="fr" {{ 'selected' if cfg.extranet.language == 'fr' }}>French</option></select></label>
+      <label>Leads to watch
+        <select name="ex_lead_type"><option value="new" {{ 'selected' if cfg.extranet.lead_type == 'new' }}>New boats</option><option value="used" {{ 'selected' if cfg.extranet.lead_type == 'used' }}>Used boats</option></select></label>
+    </div>
+    <button name="action" value="test_login">Test login</button>
+  </section>
+
+  <section class="group">
+    <h2>Schedule</h2>
+    <label class="check"><input type="checkbox" name="sch_enabled" {{ 'checked' if cfg.schedule.enabled }}> Check for new leads automatically</label>
+    <label>Check every (minutes) <input name="sch_interval" type="number" min="1" max="1440" value="{{ cfg.schedule.interval_minutes }}" class="short"></label>
+    <p class="hint">Changes apply right after saving, no restart needed. Every 30 to 60 minutes is plenty.</p>
+  </section>
+
+  <section class="group">
+    <h2>What to notify about</h2>
+    <label>Dealership name <input name="n_dealer" value="{{ cfg.notify.dealer_name }}"></label>
+    <label class="check"><input type="checkbox" name="n_new" {{ 'checked' if cfg.notify.on_new_lead }}> New leads</label>
+    <label class="check"><input type="checkbox" name="n_status_change" {{ 'checked' if cfg.notify.on_status_change }}> Status changes of existing leads (for example when a colleague takes one)</label>
+    <label class="check"><input type="checkbox" name="n_first_run" {{ 'checked' if cfg.notify.notify_on_first_run }}> Also notify about the leads that already exist at the first check</label>
+    <label>Only these statuses <input name="n_only" value="{{ cfg.notify.only_statuses|join(', ') }}" placeholder="all statuses"></label>
+    <label>Never notify for these statuses <input name="n_ignore" value="{{ cfg.notify.ignore_statuses|join(', ') }}" placeholder="none"></label>
+    <p class="hint">Separate with commas. Matches part of the status text, for example <em>consult</em> or <em>lost</em>.</p>
+  </section>
+
+  <section class="group">
+    <h2>What the message contains</h2>
+    <table class="fields">
+      <thead><tr><th>Include</th><th>Column</th><th>Shown as</th></tr></thead>
+      <tbody>
+      {% for key, default in columns %}
+        <tr>
+          <td><input type="checkbox" name="n_fields" value="{{ key }}" aria-label="Include {{ default }}" {{ 'checked' if key in cfg.notify.fields }}></td>
+          <td>{{ default }}</td>
+          <td><input name="label_{{ key }}" value="{{ cfg.notify.field_labels.get(key, default) }}" aria-label="Label for {{ default }}"></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <label class="check"><input type="checkbox" name="n_link" {{ 'checked' if cfg.notify.include_link }}> Link to the lead in the extranet</label>
+    <label class="check"><input type="checkbox" name="n_stats" {{ 'checked' if cfg.notify.include_stats }}> Pipeline totals at the bottom</label>
+    <div class="row">
+      <label>Email subject <input name="n_subject" value="{{ cfg.notify.subject }}"></label>
+      <label>Email layout
+        <select name="n_format"><option value="html" {{ 'selected' if cfg.notify.format == 'html' }}>Table (HTML)</option><option value="text" {{ 'selected' if cfg.notify.format == 'text' }}>Plain text</option></select></label>
+    </div>
+    <p class="hint">In the subject, <code>{count}</code> becomes the number of leads and <code>{dealer}</code> your dealership name.</p>
+  </section>
+
+  <section class="group">
+    <h2>Email</h2>
+    <label class="check"><input type="checkbox" name="em_enabled" {{ 'checked' if cfg.email.enabled }}> Send notifications by email</label>
+    <div class="row">
+      <label>SMTP server <input name="em_host" value="{{ cfg.email.smtp_host }}" placeholder="smtp.gmail.com"></label>
+      <label>Port <input name="em_port" type="number" value="{{ cfg.email.smtp_port }}" class="short"></label>
+      <label>Security
+        <select name="em_security">
+          <option value="starttls" {{ 'selected' if cfg.email.security == 'starttls' }}>STARTTLS (port 587)</option>
+          <option value="ssl" {{ 'selected' if cfg.email.security == 'ssl' }}>SSL (port 465)</option>
+          <option value="none" {{ 'selected' if cfg.email.security == 'none' }}>None</option>
+        </select></label>
+    </div>
+    <div class="row">
+      <label>SMTP username <input name="em_user" value="{{ cfg.email.smtp_user }}" autocomplete="off"></label>
+      <label>SMTP password <input name="em_password" type="password" autocomplete="new-password"
+             placeholder="{{ 'Saved. Leave empty to keep it.' if has_secret.em else '' }}"></label>
+    </div>
+    <label>From <input name="em_from" value="{{ cfg.email['from'] }}" placeholder="same as username"></label>
+    <label>Send to <textarea name="em_to" rows="2" placeholder="one or more addresses, separated by commas or new lines">{{ cfg.email.to|join("\n") }}</textarea></label>
+    <p class="hint">With Gmail, use an app password instead of your normal password.</p>
+  </section>
+
+  <section class="group">
+    <h2>Telegram</h2>
+    <label class="check"><input type="checkbox" name="tg_enabled" {{ 'checked' if cfg.telegram.enabled }}> Send notifications through a Telegram bot</label>
+    <label>Bot token <input name="tg_token" type="password" autocomplete="new-password"
+           placeholder="{{ 'Saved. Leave empty to keep it.' if has_secret.tg else '123456:ABC…' }}"></label>
+    <label>Chat IDs <textarea name="tg_chats" rows="2" placeholder="one or more, separated by commas or new lines">{{ cfg.telegram.chat_ids|join("\n") }}</textarea></label>
+    <label class="check"><input type="checkbox" name="tg_preview" {{ 'checked' if cfg.telegram.disable_link_preview }}> Hide link previews</label>
+    <button name="action" value="tg_find">Find my chat ID</button>
+    <p class="hint">Create a bot with @BotFather and copy its token. Then send your bot a message and press “Find my chat ID”.</p>
+  </section>
+
+  <section class="group">
+    <h2>Send a test</h2>
+    <p class="hint">Uses the values above, even if you haven't saved them yet. Goes to every channel that is turned on.</p>
+    <button name="action" value="test_notify">Send test notification</button>
+  </section>
+
+  <section class="group">
+    <h2>This web page</h2>
+    <div class="row">
+      <label>Username <input name="web_user" value="{{ cfg.web.username }}" autocomplete="username"></label>
+      <label>New password <input name="web_pass" type="password" autocomplete="new-password" placeholder="leave empty to keep"></label>
+      <label>Repeat <input name="web_pass2" type="password" autocomplete="new-password"></label>
+    </div>
+    <div class="row">
+      <label>Listen on <input name="web_host" value="{{ cfg.web.host }}"></label>
+      <label>Port <input name="web_port" type="number" value="{{ cfg.web.port }}" class="short"></label>
+    </div>
+    <p class="hint">Address and port change after a restart of the service. <code>0.0.0.0</code> means reachable from your network; use <code>127.0.0.1</code> for this machine only.</p>
+  </section>
+
+  <details class="group">
+    <summary>Advanced</summary>
+    <div class="row">
+      <label>Extranet address <input name="ex_base_url" value="{{ cfg.extranet.base_url }}"></label>
+      <label>Leads per check <input name="ex_page_size" type="number" min="5" max="200" value="{{ cfg.extranet.page_size }}" class="short"></label>
+      <label>Pages per check <input name="ex_max_pages" type="number" min="1" max="10" value="{{ cfg.extranet.max_pages }}" class="short"></label>
+    </div>
+    <p class="hint">The newest leads come first, so 50 leads on one page is plenty for hourly checks.</p>
+    <p>Statuses to read from the extranet:</p>
+    <div class="checks">
+      {% for code, label in status_codes %}
+      <label class="check"><input type="checkbox" name="ex_statuses" value="{{ code }}" {{ 'checked' if code in cfg.extranet.statuses }}> {{ label }}</label>
+      {% endfor %}
+    </div>
+    <p class="hint">If you want to start over (for example after changing the leads you watch), this makes the next check remember all current leads without notifying.</p>
+    <button name="action" value="reset_baseline" onclick="return confirm('Forget which leads were already seen?')">Forget seen leads</button>
+  </details>
+
+  <div class="savebar"><button name="action" value="save" class="primary">Save settings</button></div>
+</form>
+{% endblock %}

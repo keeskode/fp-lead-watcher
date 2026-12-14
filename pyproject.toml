@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lead-watcher"
+version = "1.0.0"
+description = "Watches the Fountaine Pajot dealer extranet for new leads and notifies you by email and/or Telegram."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "pyyaml>=6.0",
+    "flask>=3.0",
+    "waitress>=3.0",
+]
+
+[project.scripts]
+lead-watcher = "lead_watcher.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["lead_watcher*"]
+
+[tool.setuptools.package-data]
+lead_watcher = ["templates/*.html", "static/*"]

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Log in · Lead Watcher{% endblock %}
+{% block body %}
+<form method="post" class="login">
+  <h1>Lead Watcher</h1>
+  <p class="muted">Log in to see your lead checks and change settings.</p>
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <label>Username <input name="username" autocomplete="username" autofocus required></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <button class="primary">Log in</button>
+</form>
+{% endblock %}

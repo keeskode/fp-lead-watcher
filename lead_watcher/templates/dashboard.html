@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<div id="live">{% include "_dashboard.html" %}</div>
+{% endblock %}
+{% block scripts %}
+<script>
+setInterval(async () => {
+  if (document.hidden) return;
+  try {
+    const r = await fetch("{{ url_for('dashboard') }}?partial=1", {credentials: "same-origin"});
+    if (r.ok) document.getElementById("live").innerHTML = await r.text();
+  } catch (e) {}
+}, 20000);
+</script>
+{% endblock %}

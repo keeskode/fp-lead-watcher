@@ -1,0 +1,88 @@
+<section class="hero {{ s.state }}">
+  {% if s.state == "unconfigured" %}
+    <h1>Almost ready.</h1>
+    <p>Enter your extranet login in <a href="{{ url_for('settings') }}">Settings</a> and the first check starts by itself.</p>
+  {% elif s.state == "running" %}
+    <h1>Checking the extranet…</h1>
+    <p>This usually takes a few seconds.</p>
+  {% elif s.state == "error" %}
+    <h1>The last check failed.</h1>
+    <p>{{ s.last_message }}</p>
+    <p class="muted">Tried {{ s.last_run_ts|ago }}. Next try {{ s.next_due_ts|until }}.</p>
+  {% elif s.state == "paused" %}
+    <h1>Checks are paused.</h1>
+    <p>Turn them back on in <a href="{{ url_for('settings') }}">Settings</a>.</p>
+  {% elif s.state == "waiting" %}
+    <h1>Waiting for the first check.</h1>
+  {% else %}
+    <h1>{{ "All quiet." if not s.history or s.history[0].ts < s.last_run_ts - 1 else "New activity." }}</h1>
+    <p>{{ s.last_message }}</p>
+    <p class="muted">Checked {{ s.last_run_ts|ago }} ({{ s.last_run_ts|ts }}). Next check {{ s.next_due_ts|until }}, every {{ s.interval_minutes }} min.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('check_now') }}">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <button class="primary" {{ "disabled" if s.state == "running" }}>Check now</button>
+  </form>
+</section>
+
+{% if s.stats %}
+<section>
+  <h2>Pipeline</h2>
+  <dl class="pipeline">
+    {% for label, value in s.stats %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+</section>
+{% endif %}
+
+<section>
+  <h2>Latest leads</h2>
+  {% if s.latest_leads %}
+  <div class="scroll"><table>
+    <thead><tr><th>Customer</th><th>Boat</th><th>Created</th><th>Request</th><th>Status</th><th>Assigned to</th></tr></thead>
+    <tbody>
+    {% for l in s.latest_leads %}
+      <tr>
+        <td>{% if l.url %}<a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.fields.name }}</a>{% else %}{{ l.fields.name }}{% endif %}
+            {% if l.id in notified %}<span class="tag">notified</span>{% endif %}</td>
+        <td>{{ l.fields.model }}</td><td>{{ l.fields.createdAt }}</td>
+        <td>{{ l.fields.sourcingCategory }}</td><td>{{ l.fields.status }}</td><td>{{ l.fields.user }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted">Newest {{ s.latest_leads|length }} of {{ s.total_records }} leads in the extranet.</p>
+  {% else %}
+  <p class="muted">Nothing to show until the first successful check.</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Notifications sent</h2>
+  {% if s.history %}
+  <div class="scroll"><table>
+    <thead><tr><th>When</th><th>What</th><th>Customer</th><th>Boat</th><th>Sent via</th></tr></thead>
+    <tbody>
+    {% for h in s.history[:20] %}
+      <tr>
+        <td>{{ h.ts|ts }}</td>
+        <td>{% if h.kind == "new" %}New lead{% else %}{{ h.old_status }} → {{ h.status }}{% endif %}</td>
+        <td>{% if h.url %}<a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.name }}</a>{% else %}{{ h.name }}{% endif %}</td>
+        <td>{{ h.model }}</td>
+        <td>{% for ch, res in h.channels.items() %}<span class="tag {{ 'bad' if res != 'ok' }}">{{ ch }}{{ '' if res == 'ok' else ' failed' }}</span> {% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">No notifications yet. They show up here when a new lead arrives.</p>
+  {% endif %}
+</section>
+
+{% if s.errors %}
+<section>
+  <h2>Recent problems</h2>
+  <ul class="errors">
+    {% for e in s.errors[:5] %}<li><time>{{ e.ts|ts }}</time> {{ e.message }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
