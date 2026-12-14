@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lead-watcher"
-version = "1.0.0"
+version = "1.0.3"
 description = "Watches the Fountaine Pajot dealer extranet for new leads and notifies you by email and/or Telegram."
 readme = "README.md"
 requires-python = ">=3.9"
